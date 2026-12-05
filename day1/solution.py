@@ -14,7 +14,10 @@ for line in sys.stdin:
 id_count_list = [(id_val, count) for (id_val, count) in id_count.items()]
 print(id_count_list)
 
-sorted_id_count_list = sorted(id_count_list, key=lambda x: x[1]) 
+sorted_id_count_list = sorted(id_count_list, key=lambda x: x[1])
 
-print(sorted_id_count_list[-1][0] * sorted_id_count_list[-2][0] * sorted_id_count_list[-3][0])
-
+print(
+    sorted_id_count_list[-1][0]
+    * sorted_id_count_list[-2][0]
+    * sorted_id_count_list[-3][0]
+)
