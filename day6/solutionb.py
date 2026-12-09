@@ -2,8 +2,6 @@ import sys
 import re
 from collections import defaultdict
 import math
-import pprint
-
 
 adj_list = defaultdict(list)
 
@@ -23,7 +21,51 @@ bottom_row = len(grid) - 1
 left_col = 0
 right_col = len(grid) - 1
 
-added_nodes = set()
+HORIZ = 1
+VERT = 2
+
+seen = set()
+
+# TODO: test this with basic case to see if it prints out correct grid, then refine this function and ensure it continues printing out correct grid on small input
+
+def traverse_row_or_col(direction, lower_bound, upper_bound, constant_ind, cur_node):
+    # NOTE: calculate step function - it's negative when lower bound is greater than upper bound
+    step = 1 if lower_bound < upper_bound else -1
+    for n in range(lower_bound, upper_bound, step):
+        neighbors = adj_list[cur_node]
+        for neighbor in neighbors:
+            at_edge = (n < upper_bound - 1) if step == 1 else (n > upper_bound +  1)
+            if at_edge and neighbor in edges and neighbor not in seen:
+                cur_node = neighbor
+                seen.add(cur_node)
+                if direction == HORIZ:
+                    grid[constant_ind][n] = cur_node
+                else:
+                    grid[n][constant_ind] = cur_node
+                break
+            elif not at_edge and neighbor in corners and neighbor not in seen:
+                cur_node = neighbor
+                seen.add(cur_node)
+                if direction == HORIZ:
+                    grid[constant_ind][n] = cur_node
+                else:
+                    grid[n][constant_ind] = cur_node
+                break
+            elif neighbor not in edges and neighbor not in corners and neighbor not in seen:
+                if direction == HORIZ and step == 1:
+                    grid[constant_ind + 1][n] = neighbor
+                elif direction == HORIZ and step == -1:
+                    grid[constant_ind - 1][n] = neighbor
+                elif direction == VERT and step == 1:
+                    grid[n][constant_ind - 1] = neighbor
+                elif direction == VERT and step == -1:
+                    grid[n][constant_ind + 1] = neighbor
+                seen.add(neighbor)
+
+    return cur_node
+
+
+    
 
 while len(adj_list) > 1:
     corners = []
@@ -36,112 +78,18 @@ while len(adj_list) > 1:
             edges.append(node)
 
     cur_node = corners[0]
-    if cur_node not in added_nodes:
+    if cur_node not in seen:
         grid[top_row][left_col] = corners[0]
-    for col in range(left_col + 1, right_col + 1):
-        neighbors = adj_list[cur_node]
-        if grid[top_row][col] != 0:
-            cur_node = grid[top_row][col]
-            neighbors = adj_list[cur_node]
-            for neighbor in neighbors:
-                if neighbor not in edges and neighbor not in corners and neighbor not in added_nodes:
-                    grid[top_row + 1][col] = neighbor
-                    added_nodes.add(neighbor)
-                    
-        else:
-            for neighbor in neighbors:
-                if col < right_col and neighbor in edges and neighbor not in added_nodes:
-                    grid[top_row][col] = neighbor
-                    cur_node = neighbor
-                    added_nodes.add(cur_node)
-                elif col == right_col and neighbor in corners and neighbor not in added_nodes:
-                    grid[top_row][col] = neighbor
-                    cur_node = neighbor
-                    added_nodes.add(cur_node)
-                elif neighbor not in edges and neighbor not in corners and neighbor not in added_nodes:
-                    grid[top_row + 1][col] = neighbor
-                    added_nodes.add(neighbor)
-        
-    for row in range(top_row + 1, bottom_row + 1):
-        neighbors = adj_list[cur_node]
+        seen.add(cur_node)
 
-        if grid[row][right_col] != 0:
-            cur_node = grid[row][right_col]
-            neighbors = adj_list[cur_node]
-            for neighbor in neighbors:
-                if neighbor not in edges and neighbor not in corners and neighbor not in added_nodes:
-                    grid[row][right_col - 1] = neighbor
-                    added_nodes.add(neighbor)
+    cur_node = traverse_row_or_col(HORIZ, left_col + 1, right_col + 1, top_row, cur_node)
 
-        else:
-            for neighbor in neighbors:
-                if row < bottom_row and neighbor in edges and neighbor not in added_nodes:
-                    grid[row][right_col] = neighbor
-                    cur_node = neighbor
-                    added_nodes.add(cur_node)
-                elif row == bottom_row and neighbor in corners and neighbor not in added_nodes:
-                    grid[row][right_col] = neighbor
-                    cur_node = neighbor
-                    added_nodes.add(cur_node)
-                elif neighbor not in edges and neighbor not in corners and neighbor not in added_nodes:
-                    grid[row][right_col - 1] = neighbor
-                    added_nodes.add(neighbor)
+    cur_node = traverse_row_or_col(VERT, top_row + 1, bottom_row + 1, right_col, cur_node)
 
-        if top_row == 0:
-            print(adj_list[375])
-            print(row, cur_node)
+    cur_node = traverse_row_or_col(HORIZ, right_col - 1, left_col - 1, bottom_row, cur_node)
 
-    if top_row == 0:
-        print(corners)
-        print('\n'.join([' '.join([str(cell) for cell in row]) for row in grid]))
-
-    for col in range(right_col - 1, left_col - 1, -1):
-        neighbors = adj_list[cur_node]
-
-        if grid[bottom_row][col] != 0:
-            cur_node = grid[bottom_row][col]
-            neighbors = adj_list[cur_node]
-            for neighbor in neighbors:
-                if neighbor not in edges and neighbor not in corners and neighbor not in added_nodes:
-                    grid[bottom_row - 1][col] = neighbor
-                    added_nodes.add(neighbor)
-
-        for neighbor in neighbors:
-            if col > left_col and neighbor in edges and neighbor not in added_nodes:
-                grid[bottom_row][col] = neighbor
-                cur_node = neighbor
-                added_nodes.add(cur_node)
-            elif col == left_col and neighbor in corners and neighbor not in added_nodes:
-                grid[bottom_row][col] = neighbor
-                cur_node = neighbor
-                added_nodes.add(cur_node)
-            elif neighbor not in edges and neighbor not in corners and neighbor not in added_nodes:
-                grid[bottom_row - 1][col] = neighbor
-                added_nodes.add(neighbor)
-
-    for row in range(bottom_row - 1, top_row - 1, -1):
-        neighbors = adj_list[cur_node]
-
-        if grid[row][left_col] != 0:
-            cur_node = grid[row][left_col]
-            neighbors = adj_list[cur_node]
-            for neighbor in neighbors:
-                if neighbor not in edges and neighbor not in corners and neighbor not in added_nodes:
-                    grid[row][left_col + 1] = neighbor
-                    added_nodes.add(neighbor)
-
-        for neighbor in neighbors:
-            if row > top_row and neighbor in edges and neighbor not in added_nodes:
-                grid[row][left_col] = neighbor
-                cur_node = neighbor
-                added_nodes.add(cur_node)
-            elif row == 0 and neighbor in corners and neighbor not in added_nodes:
-                grid[row][left_col] = neighbor
-                cur_node = neighbor
-                added_nodes.add(cur_node)
-            elif neighbor not in edges and neighbor not in corners and neighbor not in added_nodes:
-                grid[row][left_col + 1] = neighbor
-                added_nodes.add(neighbor)
+    cur_node = traverse_row_or_col(VERT, bottom_row - 1, top_row - 1, left_col, cur_node)
+    print('\n'.join([' '.join([str(cell) for cell in row]) for row in grid]))
 
     nodes_to_remove = []
     for node, neighbors in adj_list.items():
@@ -160,7 +108,7 @@ while len(adj_list) > 1:
 
 #print('\n'.join([' '.join([str(cell) for cell in row]) for row in grid]))
 
-
+"""
 # find id 1 and  id 2026
 for i, row in enumerate(grid):
     for j, cell in enumerate(grid[i]):
@@ -190,3 +138,4 @@ print(47 + (cell1_i - cell2_i), 30 + (cell1_j - cell2_j))
 print("CELL 3 coords, expecting 56, 35")
 print(47 + (cell1_i - cell3_i), 30 + (cell1_j - cell3_j))
 
+"""
