@@ -1,6 +1,7 @@
 import sys
 from collections import defaultdict
 import copy
+from pprint import pprint
 
 dependencies = defaultdict(list)
 
@@ -47,5 +48,4 @@ for point, location in starting_locations.items():
     for dep in deps:
         handle_dependency(dep, location)
 
-print(locations["BGVHT"])
-print(locations["X"])
+pprint(locations)
